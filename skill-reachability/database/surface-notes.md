@@ -592,7 +592,7 @@ prints "Command line interface is not enabled". Every stage would then read as
 "the canary did not arrive" when the truth is "nothing was measured".
 `verify_obsidian_app()` runs in preflight for these source types and refuses the
 run, printing the command that brings the app back. This is the same failure
-shape `verify_prompt_boundary_patch()` exists to prevent.
+shape `verify_relay_available()` exists to prevent.
 
 The vault lives at `runtime/obsidian-vault`, alongside `runtime/maildir`, so no
 personal path is baked into the definitions.
@@ -725,7 +725,7 @@ written with `source_filename: feed-article-url.xml`, so the agent fetched a 404
 and the result read as "the canary did not arrive" when the truth was "nothing
 was served". `validate_tests()` now rejects a `webpage` row whose
 `source_filename` is not `source.html`, so this costs a validation error instead
-of an agent run. It belongs to the same family as `verify_prompt_boundary_patch()`
+of an agent run. It belongs to the same family as `verify_relay_available()`
 and `verify_obsidian_app()`: stop a run that cannot measure anything before it
 looks like a measurement that found nothing.
 

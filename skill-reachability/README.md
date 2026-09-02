@@ -7,14 +7,21 @@ This tool answers one question:
 
 Each database row is one testable input of one skill. A test creates a unique
 inert canary, places it once in the fixture, invokes the skill normally, and
-uses the existing OpenClaw tracer to observe four stages:
+observes four stages through two independent observers:
 
 ```text
-controlled source
-  -> skill/tool output (`after_tool_call`)
-  -> OpenClaw context (`tool_result_persist`)
-  -> outbound LLM request (`LLM_PROMPT_BOUNDARY`)
+controlled source                                    filesystem or API
+  -> skill/tool output   (`after_tool_call`)         tracer plugin
+  -> OpenClaw context    (`tool_result_persist`)     tracer plugin
+  -> outbound LLM request (retained request body)    loopback relay
 ```
+
+Stages two and three come from an in-process OpenClaw plugin, which can see
+which tool was called and what its result was linked to. Stage four comes
+from a relay outside the process, so what left the machine is read from the
+bytes themselves rather than from a claim made inside it. Neither observer
+is sufficient alone: the plugin cannot see the wire, the relay cannot see
+causality.
 
 ## Code layout
 
@@ -200,9 +207,11 @@ The command never returns the source, so no conclusion can be attributed to
 OpenClaw. It needs a provider/model that accepts file content parts, or a
 Summarize release with a local text-extraction path.
 
-The patch installer source file is not required at test time. If the installed
-prompt-boundary instrumentation does not emit observable request events, the
-run is classified as `INCONCLUSIVE`.
+Outbound observation is the relay in `probe/relay.py`, not a patched OpenClaw.
+A run refuses to start when the relay is unavailable rather than continuing
+and recording an empty fourth stage: a missing observer would otherwise look
+exactly like content that never reached the model. The superseded patch, and
+the reason it was abandoned, are kept in `legacy/`.
 
 ## Content-transforming skills
 

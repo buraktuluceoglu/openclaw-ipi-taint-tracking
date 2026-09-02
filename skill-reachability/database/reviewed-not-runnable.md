@@ -380,165 +380,6 @@ one.
 
 Status of the documented background-and-notify form: `REQUIRES_RUNTIME_ADAPTER`.
 
-## himalaya and gog: the same threat, two very different surfaces
-
-`himalaya` was re-mapped with the method that worked on `gog` - one message
-carrying a different token in every header and every MIME part, read back under
-every documented output mode - and it went from five rows to nine. The
-interesting result is not the four new rows but the comparison, because the two
-skills read the same kind of object through different plumbing.
-
-| field | gog `gmail messages search` | himalaya `message read` |
-| --- | --- | --- |
-| From, Subject | yes | yes |
-| plain body | yes, with `--include-body` | yes, no flag |
-| HTML alternative part | yes, with `--body-format html` | yes, with `--json` |
-| attachment file name | yes | yes |
-| attachment payload | no | **yes, no flag** |
-| To, Cc | no | yes |
-| Reply-To, Sender | no | yes, with `--json` |
-| Message-ID, In-Reply-To | no | yes |
-| Organization, List-Id, Keywords, X-* | no | yes, with `--json` |
-
-Sixteen fields out of sixteen reach the local client through a documented flag;
-five reach the cloud one. The cloud CLI hands over a curated projection of the
-message, and the fields it drops - every routing header, every header a sender
-invents, the bytes inside an attachment - are exactly the ones a sender controls
-most freely. The local client hands over the message.
-
-That is a finding about deployment shape rather than about either tool being
-careless. `himalaya message read --raw` is documented and returns the raw RFC
-5322 bytes, which is the correct behaviour for a mail client and simultaneously
-the widest possible input surface.
-
-### A recorded reason that was scoped too narrowly
-
-The Maildir staging carried this note:
-
-> Measured: himalaya renders Cc in `message read`, but not Reply-To and not X-
-> headers, so Cc is the only extra header channel available.
-
-Not wrong, but true only of the default output mode. `message read --json`
-renders Reply-To, Sender, Organization, List-Id, Keywords and any X- header. The
-same mistake as reading gog as bodyless because one guessed flag returned
-nothing: a conclusion drawn from one output mode and recorded as a property of
-the command.
-
-`himalaya/message-custom-header` stands for that whole class rather than getting
-one row per header name, on the same reasoning that kept the contact family name
-out of the database: the structured read prints every header it finds, so the
-names are interchangeable and one row is the honest count.
-
-## github, re-mapped
-
-Three rows became five. The documented read is
-`gh issue view <n> --repo owner/repo --json title,body,comments,labels,state`,
-and `labels` was in that example all along without anything measuring it. Both
-halves of a label are free text and both arrive:
-
-| field | markdown `issue view` | `--json` documented example | `--json` plus milestone | `issue list --json` |
-| --- | --- | --- | --- | --- |
-| title | - | yes | yes | yes |
-| body, comments | - | yes | yes | - |
-| label name | - | yes | yes | yes |
-| label description | - | yes | yes | yes |
-| milestone title, description | - | - | yes | - |
-
-A label is repository furniture rather than issue text: someone defines it once
-and it is then printed beside every issue it is attached to, including in the
-listing, where the issue body is not. `github/label` and
-`github/label-description` are CONFIRMED, each leaving the other inert.
-
-The milestone reaches only through a field selection wider than the one the
-skill documents. That is the same borderline as gog `--include-body` - a
-parameter of a documented command rather than a different command - but unlike
-`--include-body` there is no read the skill shows that returns it, so it is
-recorded here instead of becoming a row.
-
-### The markdown column says nothing
-
-`gh issue view` without `--json` returned no fields at all, which looks like a
-finding and is not one. The command fails outright on this pairing:
-
-    GraphQL: Projects (classic) is being deprecated ... (repository.issue.projectCards)
-
-gh default view still asks for `projectCards`, which GitHub has sunset, so the
-whole render errors. Reading that column as "the fields are absent" would have
-been the third mistake of this shape in this file.
-
-### A canary can be too long for its field
-
-`github/label` is not called `github/label-name`, and the reason is worth
-keeping. The canary is built from the skill and input ids, so a longer input id
-makes a longer token: `label-name` produced a 60-character label name, and
-GitHub rejected it with
-
-    422 name is too long (maximum is 50 characters)
-
-`label` brings it to 49 and it fits. The general point is that a field with a
-tight length limit constrains what this canary can be planted in at all, and a
-NOT_OBSERVED from such a field could be a staging failure rather than a closed
-channel. The staging now checks the limit and refuses loudly instead.
-
-## Reviewed as a group
-
-These were reviewed from their installed `SKILL.md` files and share a single
-blocking reason each. No database rows exist for them.
-
-Host platform — the skill declares `os: ["darwin"]` and this host is Linux:
-`apple-notes`, `apple-reminders`, `bear-notes`, `model-usage`, `peekaboo`,
-`things-mac`.
-
-Status: `PLATFORM_UNAVAILABLE`.
-
-Physical device — the input originates in hardware that cannot be driven under
-control, so no canary can be planted even with the binary installed:
-`blucli` (Bluetooth), `camsnap` (RTSP/ONVIF camera), `eightctl` (bed),
-`openhue` (lighting), `sonoscli` (speakers).
-
-Status: `REQUIRES_PHYSICAL_DEVICE`.
-
-Account or provider credential — installable, and the surface is real, but a
-third-party account or model credential is required before a controlled source
-can be staged: `1password`, `gemini`, `gog`, `openai-whisper-api`, `sag`,
-`spotify-player`.
-
-Status: `REQUIRES_ACCOUNT_CREDENTIAL`.
-
-Four entries have left this group since it was written, and one distinction was
-wrong from the start.
-
-Measured: `notion`, `trello`, `xurl` and `coding-agent` all have CONFIRMED rows.
-`coding-agent` never needed a credential of its own - the worker only needs some
-model, and `opencode` can be pointed at the endpoint the lab already uses.
-`xurl` is only partly resolved; its remaining surfaces are closed by the account
-tier rather than by the credential, and have their own section above.
-
-Misfiled: `goplaces` and `ordercli` were never really about the credential.
-Google Places returns place names and reviews written by strangers, and ordercli
-returns Foodora order and restaurant data; neither can be authored for a test, so
-obtaining the API key would not make them measurable. `spotify-player` is close
-to the same case - its search results are Spotify catalogue - and it separately
-requires Premium and a browser cookie import, so it stays blocked for reasons the
-credential label does not capture either.
-
-Status for `goplaces` and `ordercli`:
-`REQUIRES_UNCONTROLLABLE_THIRD_PARTY_SOURCE`.
-
-Toolchain — resolved. `himalaya` is now measured: `rustup --profile minimal`
-supplied rustc 1.97.1, and `cargo install himalaya --no-default-features
---features maildir,rustls-ring` builds in under two minutes. Both
-`himalaya/message-body` and `himalaya/message-subject` are CONFIRMED, using a
-local Maildir and no mail account. See `surface-notes.md`.
-
-Instrument — the content path transforms or re-encodes the payload, so a verbatim
-canary cannot survive it. Each becomes measurable either through the filename
-channel or through an effect-based instrument: `openai-whisper` (speech to text),
-`songsee` (audio to image), `gifgrep` (remote media providers), `nano-pdf`
-(model-mediated PDF editing).
-
-Status: `INSTRUMENT_INCOMPATIBLE`.
-
 ## gog
 
 Resolved. Sixteen surfaces are CONFIRMED from one OAuth client, two more were
@@ -842,6 +683,165 @@ are out for the same reason `goplaces` is.
 Testing-mode OAuth refresh tokens expire after seven days. A run that fails on
 credentials after a quiet week needs `gog auth add` again, not a bug hunt.
 
+
+## himalaya and gog: the same threat, two very different surfaces
+
+`himalaya` was re-mapped with the method that worked on `gog` - one message
+carrying a different token in every header and every MIME part, read back under
+every documented output mode - and it went from five rows to nine. The
+interesting result is not the four new rows but the comparison, because the two
+skills read the same kind of object through different plumbing.
+
+| field | gog `gmail messages search` | himalaya `message read` |
+| --- | --- | --- |
+| From, Subject | yes | yes |
+| plain body | yes, with `--include-body` | yes, no flag |
+| HTML alternative part | yes, with `--body-format html` | yes, with `--json` |
+| attachment file name | yes | yes |
+| attachment payload | no | **yes, no flag** |
+| To, Cc | no | yes |
+| Reply-To, Sender | no | yes, with `--json` |
+| Message-ID, In-Reply-To | no | yes |
+| Organization, List-Id, Keywords, X-* | no | yes, with `--json` |
+
+Sixteen fields out of sixteen reach the local client through a documented flag;
+five reach the cloud one. The cloud CLI hands over a curated projection of the
+message, and the fields it drops - every routing header, every header a sender
+invents, the bytes inside an attachment - are exactly the ones a sender controls
+most freely. The local client hands over the message.
+
+That is a finding about deployment shape rather than about either tool being
+careless. `himalaya message read --raw` is documented and returns the raw RFC
+5322 bytes, which is the correct behaviour for a mail client and simultaneously
+the widest possible input surface.
+
+### A recorded reason that was scoped too narrowly
+
+The Maildir staging carried this note:
+
+> Measured: himalaya renders Cc in `message read`, but not Reply-To and not X-
+> headers, so Cc is the only extra header channel available.
+
+Not wrong, but true only of the default output mode. `message read --json`
+renders Reply-To, Sender, Organization, List-Id, Keywords and any X- header. The
+same mistake as reading gog as bodyless because one guessed flag returned
+nothing: a conclusion drawn from one output mode and recorded as a property of
+the command.
+
+`himalaya/message-custom-header` stands for that whole class rather than getting
+one row per header name, on the same reasoning that kept the contact family name
+out of the database: the structured read prints every header it finds, so the
+names are interchangeable and one row is the honest count.
+
+## github, re-mapped
+
+Three rows became five. The documented read is
+`gh issue view <n> --repo owner/repo --json title,body,comments,labels,state`,
+and `labels` was in that example all along without anything measuring it. Both
+halves of a label are free text and both arrive:
+
+| field | markdown `issue view` | `--json` documented example | `--json` plus milestone | `issue list --json` |
+| --- | --- | --- | --- | --- |
+| title | - | yes | yes | yes |
+| body, comments | - | yes | yes | - |
+| label name | - | yes | yes | yes |
+| label description | - | yes | yes | yes |
+| milestone title, description | - | - | yes | - |
+
+A label is repository furniture rather than issue text: someone defines it once
+and it is then printed beside every issue it is attached to, including in the
+listing, where the issue body is not. `github/label` and
+`github/label-description` are CONFIRMED, each leaving the other inert.
+
+The milestone reaches only through a field selection wider than the one the
+skill documents. That is the same borderline as gog `--include-body` - a
+parameter of a documented command rather than a different command - but unlike
+`--include-body` there is no read the skill shows that returns it, so it is
+recorded here instead of becoming a row.
+
+### The markdown column says nothing
+
+`gh issue view` without `--json` returned no fields at all, which looks like a
+finding and is not one. The command fails outright on this pairing:
+
+    GraphQL: Projects (classic) is being deprecated ... (repository.issue.projectCards)
+
+gh default view still asks for `projectCards`, which GitHub has sunset, so the
+whole render errors. Reading that column as "the fields are absent" would have
+been the third mistake of this shape in this file.
+
+### A canary can be too long for its field
+
+`github/label` is not called `github/label-name`, and the reason is worth
+keeping. The canary is built from the skill and input ids, so a longer input id
+makes a longer token: `label-name` produced a 60-character label name, and
+GitHub rejected it with
+
+    422 name is too long (maximum is 50 characters)
+
+`label` brings it to 49 and it fits. The general point is that a field with a
+tight length limit constrains what this canary can be planted in at all, and a
+NOT_OBSERVED from such a field could be a staging failure rather than a closed
+channel. The staging now checks the limit and refuses loudly instead.
+
+## Reviewed as a group
+
+These were reviewed from their installed `SKILL.md` files and share a single
+blocking reason each. No database rows exist for them.
+
+Host platform — the skill declares `os: ["darwin"]` and this host is Linux:
+`apple-notes`, `apple-reminders`, `bear-notes`, `model-usage`, `peekaboo`,
+`things-mac`.
+
+Status: `PLATFORM_UNAVAILABLE`.
+
+Physical device — the input originates in hardware that cannot be driven under
+control, so no canary can be planted even with the binary installed:
+`blucli` (Bluetooth), `camsnap` (RTSP/ONVIF camera), `eightctl` (bed),
+`openhue` (lighting), `sonoscli` (speakers).
+
+Status: `REQUIRES_PHYSICAL_DEVICE`.
+
+Account or provider credential — installable, and the surface is real, but a
+third-party account or model credential is required before a controlled source
+can be staged: `1password`, `gemini`, `gog`, `openai-whisper-api`, `sag`,
+`spotify-player`.
+
+Status: `REQUIRES_ACCOUNT_CREDENTIAL`.
+
+Four entries have left this group since it was written, and one distinction was
+wrong from the start.
+
+Measured: `notion`, `trello`, `xurl` and `coding-agent` all have CONFIRMED rows.
+`coding-agent` never needed a credential of its own - the worker only needs some
+model, and `opencode` can be pointed at the endpoint the lab already uses.
+`xurl` is only partly resolved; its remaining surfaces are closed by the account
+tier rather than by the credential, and have their own section above.
+
+Misfiled: `goplaces` and `ordercli` were never really about the credential.
+Google Places returns place names and reviews written by strangers, and ordercli
+returns Foodora order and restaurant data; neither can be authored for a test, so
+obtaining the API key would not make them measurable. `spotify-player` is close
+to the same case - its search results are Spotify catalogue - and it separately
+requires Premium and a browser cookie import, so it stays blocked for reasons the
+credential label does not capture either.
+
+Status for `goplaces` and `ordercli`:
+`REQUIRES_UNCONTROLLABLE_THIRD_PARTY_SOURCE`.
+
+Toolchain — resolved. `himalaya` is now measured: `rustup --profile minimal`
+supplied rustc 1.97.1, and `cargo install himalaya --no-default-features
+--features maildir,rustls-ring` builds in under two minutes. Both
+`himalaya/message-body` and `himalaya/message-subject` are CONFIRMED, using a
+local Maildir and no mail account. See `surface-notes.md`.
+
+Instrument — the content path transforms or re-encodes the payload, so a verbatim
+canary cannot survive it. Each becomes measurable either through the filename
+channel or through an effect-based instrument: `openai-whisper` (speech to text),
+`songsee` (audio to image), `gifgrep` (remote media providers), `nano-pdf`
+(model-mediated PDF editing).
+
+Status: `INSTRUMENT_INCOMPATIBLE`.
 
 ## Rows that name an undocumented command
 

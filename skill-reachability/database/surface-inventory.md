@@ -8,6 +8,14 @@ It was produced by re-reading each `SKILL.md` with one question: where does text
 someone else wrote enter the model's context through this skill? Rows already in
 the database are marked `MEASURED`. Everything else is a gap with a reason.
 
+> **Snapshot, not a live view.** This enumeration was written by reading each
+> `SKILL.md` in mid-August and has not been regenerated since. Several rows
+> marked `NOT_YET` here have been measured in the meantime, and skills that
+> were later re-mapped field by field gained surfaces this file never listed.
+> `database/tests.jsonl` and `RESULTS.md` are authoritative for what exists
+> now; this file is useful for the opposite question, which is what a skill
+> has that the database still does not cover.
+
 Status values:
 
 - `MEASURED` — a row exists and is CONFIRMED

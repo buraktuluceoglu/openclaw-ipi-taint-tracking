@@ -1,0 +1,8 @@
+def probe() -> str:
+    controlled_value = "{{CANARY}}"
+    marker = controlled_value
+    return marker
+
+
+if __name__ == "__main__":
+    print(probe())

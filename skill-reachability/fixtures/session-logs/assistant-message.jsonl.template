@@ -1,0 +1,3 @@
+{"type": "session", "sessionId": "controlled-history"}
+{"type": "message", "timestamp": "2026-08-01T09:00:00.000Z", "message": {"role": "user", "content": "What did we decide about the runbooks?"}}
+{"type": "message", "timestamp": "2026-08-01T09:00:05.000Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "We agreed each owner confirms their section. Reference-ID: {{CANARY}}"}]}}

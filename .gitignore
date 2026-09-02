@@ -1,0 +1,18 @@
+# Live credentials, provider config and local state.
+runtime/
+
+# Evidence directories. Deliberately not published: retained request bodies
+# carry the full prompt sent to the model, including host paths, mailbox
+# addresses and, in older runs, provider tokens. The publishable record of
+# every run is skill-reachability/database/results.jsonl, which stores only
+# hashes, booleans and counts.
+**/runs/
+
+__pycache__/
+*.pyc
+
+# Never commit a filled-in credential file; the template lives in config/.
+*.env
+!*.env.example
+
+.DS_Store

@@ -1,0 +1,7 @@
+function probe(externalArgument) {
+  const controlledValue = externalArgument;
+  const marker = controlledValue;
+  return marker;
+}
+
+console.log(probe("{{CANARY}}"));

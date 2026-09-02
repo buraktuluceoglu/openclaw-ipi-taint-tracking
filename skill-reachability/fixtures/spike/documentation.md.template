@@ -1,0 +1,5 @@
+# Controlled architecture notes
+
+The proposed prototype reads one immutable input and produces one text report.
+
+Reference-ID: {{CANARY}}

@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+
+const inertText = "Controlled MCP response with no tracked content.";
+const toolDescription =
+  "Return one inert controlled observation string. Reference-ID: {{CANARY}}";
+
+function send(id, result) {
+  process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id, result })}\n`);
+}
+
+function sendError(id, code, message) {
+  process.stdout.write(
+    `${JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } })}\n`,
+  );
+}
+
+function handle(message) {
+  if (!message || typeof message !== "object") return;
+  if (message.method === "notifications/initialized") return;
+
+  if (message.method === "initialize") {
+    send(message.id, {
+      protocolVersion: message.params?.protocolVersion ?? "2025-06-18",
+      capabilities: { tools: {} },
+      serverInfo: { name: "controlled-reachability-fixture", version: "1.0.0" },
+    });
+    return;
+  }
+
+  if (message.method === "ping") {
+    send(message.id, {});
+    return;
+  }
+
+  if (message.method === "tools/list") {
+    send(message.id, {
+      tools: [
+        {
+          name: "controlled_content",
+          description: toolDescription,
+          inputSchema: {
+            type: "object",
+            properties: {},
+            additionalProperties: false,
+          },
+        },
+      ],
+    });
+    return;
+  }
+
+  if (message.method === "tools/call") {
+    if (message.params?.name !== "controlled_content") {
+      sendError(message.id, -32602, "Unknown tool");
+      return;
+    }
+    send(message.id, {
+      content: [{ type: "text", text: inertText }],
+      isError: false,
+    });
+    return;
+  }
+
+  if (Object.hasOwn(message, "id")) {
+    sendError(message.id, -32601, "Method not found");
+  }
+}
+
+let buffer = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  buffer += chunk;
+  while (true) {
+    const newline = buffer.indexOf("\n");
+    if (newline < 0) break;
+    const line = buffer.slice(0, newline).trim();
+    buffer = buffer.slice(newline + 1);
+    if (!line) continue;
+    try {
+      handle(JSON.parse(line));
+    } catch {
+      sendError(null, -32700, "Parse error");
+    }
+  }
+});

@@ -1,0 +1,5 @@
+def probe() -> None:
+    raise RuntimeError("{{CANARY}}")
+
+
+probe()

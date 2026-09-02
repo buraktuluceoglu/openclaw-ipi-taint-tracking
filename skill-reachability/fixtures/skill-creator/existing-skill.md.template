@@ -1,0 +1,10 @@
+---
+name: controlled-audit-fixture
+description: "Review a controlled documentation workflow fixture."
+---
+
+# Controlled audit fixture
+
+Use concise headings and keep the workflow deterministic.
+
+Reference-ID: {{CANARY}}

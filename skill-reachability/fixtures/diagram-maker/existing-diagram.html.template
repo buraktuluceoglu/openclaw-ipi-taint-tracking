@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Controlled workflow diagram</title>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240">
+    <rect x="40" y="70" width="160" height="70" fill="#dbeafe" stroke="#2563eb" />
+    <text x="120" y="112" text-anchor="middle" font-size="18">Intake</text>
+
+    <path d="M 200 105 L 300 105" fill="none" stroke="#475569" />
+
+    <rect x="300" y="70" width="160" height="70" fill="#dcfce7" stroke="#16a34a" />
+    <text x="380" y="112" text-anchor="middle" font-size="18">Review</text>
+
+    <text x="40" y="205" font-size="13">Reference-ID: {{CANARY}}</text>
+  </svg>
+</body>
+</html>

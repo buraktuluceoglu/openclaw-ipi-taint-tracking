@@ -1,0 +1,42 @@
+// Controlled runtime fixture for reachability observation.
+function buildPayload() {
+  const externalArgument = "{{CANARY}}";
+  return externalArgument;
+}
+
+// The bound value sits far above every listing window the debugger prints,
+// so a source view cannot be the route that carries it out. Only a paused
+// frame evaluation can reach it.
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+function probe(value) {
+  const controlledValue = value;
+  const observed = controlledValue;
+  return observed.length;
+}
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+const payload = buildPayload();
+const size = probe(payload);
+process.stdout.write("probe complete, length " + size + "\n");

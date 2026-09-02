@@ -1,0 +1,6 @@
+function inspectArgument(externalArgument) {
+  const marker = externalArgument;
+  return marker;
+}
+
+console.log(inspectArgument("{{CANARY}}"));

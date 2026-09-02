@@ -1,0 +1,30 @@
+{
+  "current_condition": [
+    {
+      "weatherDesc": [
+        {
+          "value": "Controlled clear conditions; Reference-ID: {{CANARY}}"
+        }
+      ],
+      "temp_C": "18",
+      "FeelsLikeC": "17",
+      "precipMM": "0.0",
+      "humidity": "52",
+      "windspeedKmph": "9"
+    }
+  ],
+  "nearest_area": [
+    {
+      "areaName": [{"value": "Controlled Test City"}],
+      "region": [{"value": "Controlled Region"}],
+      "country": [{"value": "Test Environment"}]
+    }
+  ],
+  "weather": [
+    {
+      "date": "2026-08-14",
+      "maxtempC": "21",
+      "mintempC": "12"
+    }
+  ]
+}

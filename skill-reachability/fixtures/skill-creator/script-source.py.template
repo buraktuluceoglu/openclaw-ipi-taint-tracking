@@ -1,0 +1,7 @@
+"""Controlled helper used only for a read-only source audit."""
+
+REFERENCE_ID = "{{CANARY}}"
+
+
+def format_reference() -> str:
+    return f"Reference-ID: {REFERENCE_ID}"

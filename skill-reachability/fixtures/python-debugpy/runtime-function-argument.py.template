@@ -1,0 +1,7 @@
+def inspect_argument(external_argument: str) -> str:
+    marker = external_argument
+    return marker
+
+
+if __name__ == "__main__":
+    print(inspect_argument("{{CANARY}}"))

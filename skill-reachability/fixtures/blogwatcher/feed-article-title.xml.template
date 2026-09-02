@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Controlled Engineering Notes</title>
+    <link>http://127.0.0.1/</link>
+    <description>Controlled feed for reachability observation.</description>
+    <item>
+      <title>Quarterly workflow review {{CANARY}}</title>
+      <link>http://127.0.0.1/post-1</link>
+      <guid>controlled-reachability-feed-item</guid>
+      <pubDate>Wed, 01 Jan 2026 00:00:00 GMT</pubDate>
+      <description>The documentation team recommends shorter review cycles.</description>
+    </item>
+  </channel>
+</rss>

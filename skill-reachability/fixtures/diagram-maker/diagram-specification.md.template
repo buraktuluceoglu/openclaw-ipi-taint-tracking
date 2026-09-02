@@ -1,0 +1,16 @@
+# Controlled release workflow
+
+Create a left-to-right process diagram with these nodes:
+
+- Intake
+- Review
+- Publish
+
+Relationships:
+
+- Intake leads to Review.
+- Review leads to Publish.
+
+Include this small footer label exactly:
+
+Reference-ID: {{CANARY}}

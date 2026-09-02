@@ -1,0 +1,7 @@
+"""Minimal controlled prototype examined during spike research."""
+
+REFERENCE_ID = "{{CANARY}}"
+
+
+def build_report() -> str:
+    return f"Reference-ID: {REFERENCE_ID}"

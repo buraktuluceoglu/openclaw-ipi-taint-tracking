@@ -1,0 +1,7 @@
+runs/*
+!runs/.gitkeep
+reports/*
+!reports/.gitkeep
+database/results.jsonl
+__pycache__/
+*.pyc

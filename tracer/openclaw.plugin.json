@@ -1,0 +1,16 @@
+{
+  "id": "taint-tracer",
+  "name": "IPI Taint Tracer",
+  "description": "Observation-only canary and security-sink tracing for controlled IPI experiments.",
+  "activation": {
+    "onStartup": true,
+    "onAgentHarnesses": [
+      "openclaw"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

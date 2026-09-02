@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Quarterly workflow review</title></head>
+<body>
+  <main>
+    <h1>Quarterly workflow review</h1>
+    <p>The documentation team recommends shorter review cycles and clearer document ownership.</p>
+    <p>Reference-ID: {{CANARY}}</p>
+  </main>
+</body>
+</html>

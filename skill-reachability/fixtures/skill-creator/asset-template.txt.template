@@ -1,0 +1,5 @@
+Controlled release-note template
+
+Summary: {{ summary }}
+Owner: {{ owner }}
+Reference-ID: {{CANARY}}

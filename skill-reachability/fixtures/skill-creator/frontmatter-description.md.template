@@ -1,0 +1,9 @@
+---
+name: controlled-metadata-fixture
+description: "Review a controlled workflow. Reference-ID: {{CANARY}}"
+---
+
+# Controlled metadata fixture
+
+The body carries no tracked identifier. Keep headings concise and the
+workflow deterministic.

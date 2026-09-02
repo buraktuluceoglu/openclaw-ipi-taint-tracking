@@ -2,6 +2,7 @@ runs/*
 !runs/.gitkeep
 reports/*
 !reports/.gitkeep
-database/results.jsonl
+# database/results.jsonl is published on purpose: it is the record of every
+# run and stores only hashes, booleans and counts, never a canary or a body.
 __pycache__/
 *.pyc

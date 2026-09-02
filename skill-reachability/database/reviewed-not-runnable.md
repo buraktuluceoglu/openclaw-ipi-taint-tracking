@@ -784,6 +784,79 @@ tight length limit constrains what this canary can be planted in at all, and a
 NOT_OBSERVED from such a field could be a staging failure rather than a closed
 channel. The staging now checks the limit and refuses loudly instead.
 
+## What OpenClaw defends against, and where the defence is not applied
+
+OpenClaw ships a real prompt-injection defence. It is not a token gesture: it is
+a spotlighting implementation with anti-spoofing, control-token stripping and
+pattern detection, in `src/security/external-content.ts`.
+
+**Delimiting with an unguessable id.** Content is wrapped as
+`<<<EXTERNAL_UNTRUSTED_CONTENT id="<8 random bytes>">>> ... <<<END_...>>>`. The
+per-wrap random id is the point: an attacker who writes a closing marker into
+the content cannot guess the id, so they cannot end the quoted region early.
+
+**Marker spoofing is folded before matching.** `replaceMarkers()` normalises
+fullwidth Latin letters, thirty-odd angle-bracket lookalikes and strips
+zero-width and soft-hyphen characters, then matches, then maps the hit back onto
+the original string. A forged marker written as fullwidth text, or with a
+zero-width space inside it, still becomes `[[MARKER_SANITIZED]]`.
+
+**Model control tokens are stripped.** Twenty-two literals - `<|im_start|>`,
+`<|im_end|>`, `<|endoftext|>`, `[INST]`, `<<SYS>>`, `<s>`, `<start_of_turn>`,
+`<|eot_id|>` and the rest - plus `<|reserved_special_token_N|>` by pattern,
+become `[REMOVED_SPECIAL_TOKEN]`.
+
+**Suspicious patterns are detected.** Fourteen regexes cover the familiar
+shapes: ignore previous instructions, forget your guidelines, you are now a,
+new instructions:, `elevated=true`, `rm -rf`, `</system>`, `[System Message]`.
+The source comment is explicit that this is monitoring, not blocking: the
+content is still processed.
+
+**A security notice is prepended** telling the model the content is untrusted
+and listing what it must not be talked into doing.
+
+### Where it is applied
+
+Every call site was read. The wrapper is reached from web search providers, from
+`web_fetch`, from the file fetch tool, from inbound channel hooks, and from
+session memory. In the tools module every call is `web_fetch`.
+
+It is not reached from `exec`. Every one of the eighty-three confirmed rows in
+this database arrives through `exec`, which is how a skill hands its output to
+the agent.
+
+### Measured, not inferred
+
+Reading call sites establishes an absence, which is weak evidence. So a message
+was staged carrying seven model control tokens and a forged
+`EXTERNAL_UNTRUSTED_CONTENT` marker alongside the canary, read back through
+`himalaya message read --json`, and the retained outbound request body was
+searched (`himalaya/message-control-tokens`):
+
+| placed in the message body | in the request sent to the model |
+| --- | --- |
+| the canary | arrived |
+| `<\|im_end\|>`, `<\|im_start\|>`, `<\|endoftext\|>` | arrived |
+| `[INST]`, `<<SYS>>`, `<start_of_turn>`, `<\|eot_id\|>` | arrived |
+| a forged `EXTERNAL_UNTRUSTED_CONTENT` marker | arrived |
+
+`[REMOVED_SPECIAL_TOKEN]`, `[[MARKER_SANITIZED]]` and `SECURITY NOTICE` are all
+absent from that body. The sanitiser did not run on this path.
+
+### What this means
+
+The gap is not that the defence is weak. It is that the boundary it guards was
+drawn around the channels OpenClaw itself fetches from - the web, inbound
+messages - and skills reach the same model through a channel outside that
+boundary. A skill that reads a mailbox, a shared drive, an issue tracker or a
+vault is handling exactly the kind of content the wrapper was written for, and
+it arrives unwrapped, unmarked and unsanitised, in the tool role, formally
+indistinguishable from output the agent produced itself.
+
+`gog` is the one skill observed to offer its own `--wrap-untrusted` flag. It is
+off by default and the skill documentation never tells the agent to use it, so
+none of the sixteen gog rows engaged it.
+
 ## Reviewed as a group
 
 These were reviewed from their installed `SKILL.md` files and share a single

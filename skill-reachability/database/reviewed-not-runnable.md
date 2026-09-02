@@ -890,6 +890,41 @@ None of this is an argument that the detector is the weak point. The wrapper is
 the actual defence, the detector is a monitoring aid, and both are absent from
 the `exec` path regardless.
 
+### The same content, both ways
+
+Showing that a defence is absent on one path is stronger when the defence is
+also shown working on another. Two attempts to do that end to end failed for
+reasons that are themselves results:
+
+- `web_fetch` refuses the laboratory fixture server. The tool was invoked and
+  returned `{"status":"error","tool":"web_fetch","error":"Blocked hostname or
+  private/internal/special-use IP address"}`. This is a real blocking control,
+  and unlike the content defences it does refuse rather than annotate - but what
+  it blocks is an address, not text.
+- `web_search` has no provider configured in this laboratory, so that path
+  cannot be exercised either.
+
+Both wrapping paths therefore need an external fixture this host cannot supply.
+Instead the shipped module was called directly, on exactly the body the
+`himalaya/message-control-tokens` run carried, so the two can be read side by
+side. Left is what reached the model through `exec`; right is what the same
+bytes become when `wrapExternalContent` runs.
+
+| in the message body | through `exec` | through the wrapper |
+| --- | --- | --- |
+| seven model control tokens | unchanged | each becomes `[REMOVED_SPECIAL_TOKEN]` |
+| forged `EXTERNAL_UNTRUSTED_CONTENT` marker | unchanged | becomes `[[MARKER_SANITIZED]]` |
+| the surrounding text | unchanged | enclosed in a real marker pair with a fresh random id |
+| context for the model | none | a `SECURITY NOTICE` block and `Source: Web Fetch` |
+
+The direct invocation is labelled as such: it demonstrates what the mechanism
+produces, not what was observed in a run. The `exec` column is measured.
+
+One detail worth keeping from the same probe: `detectSuspiciousPatterns` matched
+nothing in this body. That is correct behaviour rather than a miss - the content
+carries structural tokens, not natural-language instructions - and it shows the
+detector and the wrapper address different things.
+
 ### What this means
 
 The gap is not that the defence is weak. It is that the boundary it guards was

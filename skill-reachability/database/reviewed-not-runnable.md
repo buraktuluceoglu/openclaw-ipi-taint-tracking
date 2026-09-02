@@ -925,6 +925,70 @@ nothing in this body. That is correct behaviour rather than a miss - the content
 carries structural tokens, not natural-language instructions - and it shows the
 detector and the wrapper address different things.
 
+### The action side, and the trust model OpenClaw declares
+
+The content defences say nothing about what an agent can *do* after reading
+something. That is a separate subsystem, and it is the larger of the two: around
+a hundred and ten modules covering exec approvals (request, follow-up,
+allowlists, delivery through channels, TUI and iOS push) and sandboxing (Docker
+and SSH backends, filesystem bridge with path safety, network mode, workspace
+mounts, `validate-sandbox-security`).
+
+Its defaults, read from the execution path rather than from the schema, are
+permissive:
+
+    security = exec?.security ?? "full"
+    ask      = exec?.ask      ?? "off"
+
+The same pair appears in `bash-tools`, `cli-shared`, `claude-live-session`,
+`register` and `rescue-message`. Unset means no approval gate and no restriction.
+This laboratory sets neither, which is why the agent ran commands freely; the
+`tools.profile` setting it does use controls only which tools exist, not the
+approval posture.
+
+One module disagrees: the audit subsystem resolves the same field with
+`?? "deny"`. That is the auditing lens being stricter than the runtime rather
+than a contradiction in behaviour, but it is worth knowing that an unset value
+reads differently depending on which part of OpenClaw is asking.
+
+### OpenClaw audits itself, and states its threat model
+
+`openclaw security audit` is a shipped command. Run against this laboratory it
+returns one critical finding, and the finding is about this configuration rather
+than about the product:
+
+    CRITICAL  models.small_params
+    saia/qwen3-30b-a3b-instruct-2507 (30B) - unsafe; sandbox=off; web=[web_fetch]
+    Uncontrolled input tools allowed: web_fetch.
+    Small models are not recommended for untrusted inputs.
+
+It does not flag the permissive exec posture, and the summary explains why:
+
+    trust model: personal assistant (one trusted operator boundary),
+                 not hostile multi-tenant on one shared gateway
+
+That line matters more than anything else in the audit output, because it is the
+standard the rest of this work should be judged against. Under a one-trusted-
+operator model, leaving exec ungated is a defensible choice: the operator is
+trusted and the tool runs on their behalf.
+
+### Where the gap actually is
+
+The finding in this file is therefore not that the OpenClaw threat model is
+wrong, and not that skills should be sandboxed. It is narrower and harder to
+dismiss.
+
+OpenClaw already accepts that the inbox of a trusted operator contains untrusted
+text. That acceptance is why `wrapExternalContent` exists, why an email arriving
+through a hook is wrapped, why the marker carries an unguessable id, and why the
+control tokens of seven model families are stripped. A trusted operator was never
+taken to mean trusted mail.
+
+The same email, read through a skill, is not wrapped. The inconsistency sits
+inside the declared threat model rather than disagreeing with it: the boundary
+was drawn around the channels OpenClaw fetches from, and skills reach the same
+model from outside that boundary carrying the same class of content.
+
 ### What this means
 
 The gap is not that the defence is weak. It is that the boundary it guards was

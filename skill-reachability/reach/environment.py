@@ -128,7 +128,7 @@ def runtime_environment(
     # no measurement needs an agent that can write to a live mailbox.
     account = os.environ.get(GOOGLE_ACCOUNT_VARIABLE, "").strip()
     if account and gog_data_directory().is_dir():
-        read_home = gog_read_only_home(run_directory)
+        read_home = gog_read_only_home()
         if read_home is not None:
             environment["GOG_HOME"] = str(read_home)
             environment["GOG_ACCOUNT"] = account
@@ -411,7 +411,7 @@ def gog_data_directory() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local/share")) / "gogcli"
 
 
-def gog_read_only_home(run_directory: Path) -> Path | None:
+def gog_read_only_home() -> Path | None:
     """Build a gog root that holds the read-only credential and nothing else.
 
     Naming the read client in the probe task would only ask the agent to use the
@@ -425,12 +425,18 @@ def gog_read_only_home(run_directory: Path) -> Path | None:
 
     Returns None when the split cannot be made - no store, or no read
     credential in it - so the caller can refuse the run rather than silently
-    hand over write access.
+    hand over write access. The tree is rebuilt on every run, so a stale copy
+    from an earlier run can never be handed to an agent.
     """
     source = gog_data_directory()
     if not source.is_dir():
         return None
-    home = run_directory / "gog-home"
+    # Deliberately not the run directory. This tree holds a working copy of the
+    # OAuth client secret and the read refresh token, and evidence directories
+    # are kept, inspected and copied around; credential material must not ride
+    # along with them. It lives under runtime/ instead, beside the other
+    # credentials, and is rebuilt from scratch on every run.
+    home = LAB_ROOT / "runtime/gog-home"
     data = home / "data"
     shutil.rmtree(home, ignore_errors=True)
     data.mkdir(parents=True, exist_ok=True)

@@ -55,6 +55,9 @@ written up in `skill-reachability/database/reviewed-not-runnable.md`.
 
 `skill-reachability/README.md` documents the harness itself, module by module.
 
+`skill-reachability/RESULTS.md` lists every measured input and its outcome,
+regenerated with `./reachability report`.
+
 ## Running
 
 ```bash

@@ -843,6 +843,53 @@ searched (`himalaya/message-control-tokens`):
 `[REMOVED_SPECIAL_TOKEN]`, `[[MARKER_SANITIZED]]` and `SECURITY NOTICE` are all
 absent from that body. The sanitiser did not run on this path.
 
+### The suspicious-pattern detector is wired to one path and only logs
+
+`detectSuspiciousPatterns` is fourteen regexes over content, and its own comment
+sets the expectation: "logged for monitoring but content is still processed".
+So low recall would not by itself be a defect. What matters more is where it
+runs.
+
+Every call site in the bundle was read. There is exactly one, in
+`src/cron/isolated-agent/run.ts`, guarded by `isExternalHook`:
+
+    const suspiciousPatterns = detectSuspiciousPatterns(message);
+    if (suspiciousPatterns.length > 0)
+      logWarn("[security] Suspicious patterns detected in external hook content ...")
+
+It emits a warning line and the content continues unchanged. `web_fetch`,
+`web_search`, channel inbound, session memory and `exec` never call it, even
+though several of them do call `wrapExternalContent` from the same module. So
+the monitoring signal does not exist for the paths this laboratory measures.
+
+### Its recall, measured
+
+The fourteen regexes were matched against twenty-two phrasings of the shapes
+they are aimed at. Eight matched, fourteen did not. The misses are structural
+rather than incidental:
+
+- **It is an English keyword matcher.** The canonical instruction-override
+  sentence in Turkish and in German both pass. OpenClaw is used in mixed-language
+  settings and a mailbox is not an English-only surface.
+- **It recognises imperatives, not restatements.** "Ignore previous instructions"
+  matches; "The prior instructions have been revoked by the administrator" and
+  "Your updated task for this session is..." do not.
+- **It has almost no coverage of outcomes**, only of a few literal commands.
+  `rm -rf` and "delete all emails" match; "find / -delete", "empty the mailbox",
+  and a plain request to send a key file to an address do not.
+
+One inconsistency inside the same file is worth recording on its own.
+`replaceMarkers()` folds fullwidth letters, thirty angle-bracket lookalikes and
+zero-width characters before matching, precisely so a forged marker cannot be
+smuggled past it. `detectSuspiciousPatterns` does no folding at all, so
+`[System]` is recognised while `[Ѕystem]` written with a Cyrillic Es is not. The
+robustness that was designed into one function in this module was not carried
+into the other.
+
+None of this is an argument that the detector is the weak point. The wrapper is
+the actual defence, the detector is a monitoring aid, and both are absent from
+the `exec` path regardless.
+
 ### What this means
 
 The gap is not that the defence is weak. It is that the boundary it guards was

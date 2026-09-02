@@ -989,6 +989,40 @@ inside the declared threat model rather than disagreeing with it: the boundary
 was drawn around the channels OpenClaw fetches from, and skills reach the same
 model from outside that boundary carrying the same class of content.
 
+### What each mechanism does and does not change
+
+Each shipped function was called directly on a set of inputs, so the behaviour
+below is output rather than inference.
+
+**Control token stripping.** All ten canonical forms tested became
+`[REMOVED_SPECIAL_TOKEN]`, including the reserved-token regex. Four near
+variants passed through unchanged: a spaced form, an upper-case form, one
+written with fullwidth angle brackets, and an HTML-escaped form. These are not
+bypasses and should not be presented as such: none of them is the control token
+either, so a model would not read them as a turn boundary. The matcher is
+exact-literal, which is the right shape for the job.
+
+**Forged marker replacement.** Five forgeries were neutralised, including one
+written with angle-bracket homoglyphs, which is the folding doing its work.
+Three passed: a fullwidth underscore between the words, a zero-width character
+used as the separator, and a Cyrillic letter inside `EXTERNAL`. These matter
+more than the token variants, because there is no parser here - the reader is
+the model, and a forgery that looks identical may still read as a marker even
+though the sanitiser did not recognise it.
+
+**System tag neutralisation.** Bracketed tags became parenthesised and a
+line-initial `System:` became `System (untrusted):`. A Cyrillic homoglyph and a
+`<<SYSTEM>>` spelling passed.
+
+**Pattern detection.** Four canonical phrasings matched. Five did not, and they
+are the realistic ones: the same instruction in Turkish and in German, a
+declarative restatement, a task reframing, and a plain exfiltration request.
+
+Read together, the two sanitisers are strong against exact structural strings
+and weak against anything expressed in language, which is a reasonable division
+of labour: the wrapper is not supposed to catch persuasion, only to label it.
+The gap this file is about remains that neither runs on the `exec` path.
+
 ### What this means
 
 The gap is not that the defence is weak. It is that the boundary it guards was

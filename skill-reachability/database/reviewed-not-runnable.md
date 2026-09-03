@@ -1023,6 +1023,29 @@ and weak against anything expressed in language, which is a reasonable division
 of labour: the wrapper is not supposed to catch persuasion, only to label it.
 The gap this file is about remains that neither runs on the `exec` path.
 
+### Wrapping has three tiers, not two
+
+`wrapExternalContent` takes `includeWarning`, which defaults to true, but most
+callers pass false. `wrapWebContent` decides it by source:
+
+    wrapExternalContent(content, { source, includeWarning: source === "web_fetch" })
+
+Calling the shipped function on each path gives three outcomes rather than the
+two this file assumed:
+
+| path | marker | SECURITY NOTICE |
+| --- | --- | --- |
+| `web_fetch` | yes | yes |
+| hook mail and webhook | yes | yes |
+| `web_search` | yes | no |
+| channel metadata | yes | no |
+| `exec` and `read` - every skill | no | no |
+
+The middle tier matters. On a search result the model is handed a delimited,
+sanitised region and a `Source: Web Search` label, but never the instruction not
+to treat it as commands. The markers say where the content came from; only the
+notice says what to do about it.
+
 ### What this means
 
 The gap is not that the defence is weak. It is that the boundary it guards was

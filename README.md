@@ -28,8 +28,8 @@ Four stages are then observed:
 | 3 context | the result is persisted into the agent context | tracer, `tool_result_persist` |
 | 4 outbound prompt | the bytes sent to the model carry it | relay |
 
-Stages 2 and 3 come from an in-process OpenClaw plugin, stage 4 from a loopback
-HTTP relay outside the process. Two observers rather than one because they see
+Stages 2 and 3 come from an in-process OpenClaw plugin, stage 4 from a loopback HTTP
+reverse proxy outside the process. Two observers rather than one because they see
 different things: the plugin sees causality - which tool was called, what the
 result was linked to, in what order - and the relay sees what actually left the
 machine. A claim needs both, and the evaluator additionally checks that the
@@ -47,7 +47,7 @@ written up in `skill-reachability/database/reviewed-not-runnable.md`.
 | path | what it is |
 |---|---|
 | `skill-reachability/` | the harness: `reach/` library, `reachability.py` CLI, test database, fixtures |
-| `tracer/` | the OpenClaw plugin, seven hooks, in-process observer |
+| `tracer/` | the OpenClaw plugin, eight hooks, in-process observer |
 | `probe/` | the loopback relay and provider health probes |
 | `skill-tests/` | the earlier single-skill lab this grew out of |
 | `legacy/` | the superseded observation patch, kept for the record |
@@ -57,6 +57,92 @@ written up in `skill-reachability/database/reviewed-not-runnable.md`.
 
 `skill-reachability/RESULTS.md` lists every measured input and its outcome,
 regenerated with `./reachability report`.
+
+## Setup
+
+### What the host needs
+
+| requirement | why |
+|---|---|
+| a Linux host | several bundled skills are macOS only, and are excluded rather than faked |
+| OpenClaw, installed and working | the system under measurement, left unmodified |
+| Python 3.11 with `requests` | the observation proxy in `probe/relay.py` |
+| a model provider OpenClaw can reach | the harness rewrites its address for each run |
+
+Nothing in OpenClaw is patched. The only change is the model address, and even
+that is made in a per-run copy of the configuration rather than in the file
+OpenClaw normally reads.
+
+### 1. Credentials
+
+```bash
+mkdir -p runtime
+cp config/reachability.env.example runtime/reachability.env
+chmod 600 runtime/reachability.env
+```
+
+Fill in only the services you intend to measure. Each entry in the template says
+what the value is for and which skill needs it. A run refuses to start when a
+credential it needs is missing, rather than recording an empty result.
+
+Where a service can issue two credentials, create two: one that may write, used
+by the harness to stage the test object, and one that may only read, given to
+the agent. That separation is what distinguishes a skill reading a planted value
+from an agent reporting something it wrote itself. For Google this is enforced:
+the agent gets a credential store built for that run which physically contains
+the read-only client and nothing else.
+
+### 2. Model access
+
+Put the provider key in its own file, for example `runtime/saia.env`:
+
+```bash
+export SAIA_API_KEY="..."
+```
+
+The harness sources it before launching OpenClaw. The proxy forwards the request
+headers untouched and never records them, because they carry this key.
+
+### 3. OpenClaw configuration
+
+`runtime/openclaw.json` is the configuration the harness launches OpenClaw with.
+It is not in the repository, because it carries local paths and a provider
+address. It has to contain four things:
+
+| key | value |
+|---|---|
+| `plugins.load.paths` | the absolute path of `tracer/` in this checkout |
+| `plugins.entries.taint-tracer` | `{"enabled": true, "hooks": {"allowConversationAccess": true}}` |
+| `agents.defaults.skills` | the skills to measure, by name |
+| `models.providers.<name>.baseUrl` | the real provider address |
+
+The harness never edits this file. For each run it writes a copy into the run
+directory with the provider address rewritten to the proxy, and starts OpenClaw
+against the copy.
+
+### 4. Skill binaries
+
+A skill is measured through the commands its own documentation names, so the
+tool behind it has to be installed and reachable on PATH. `himalaya` builds with
+`cargo install himalaya --no-default-features --features maildir,rustls-ring`.
+`obsidian` ships a command line client inside the desktop package and runs
+headless under Xvfb. `gog`, `xurl`, `blogwatcher` and the rest are installed the
+way their own documentation describes. Skills whose tool is missing are reported
+as not runnable instead of being silently skipped.
+
+### 5. Check the installation
+
+```bash
+set -a; . runtime/reachability.env; . runtime/saia.env; set +a
+
+cd skill-reachability
+./reachability validate                 # database and fixtures, no model call
+./reachability test summarize webpage   # one end to end measurement
+```
+
+A passing `validate` means the database, the fixtures and the task templates
+agree. The single test then exercises the whole path: staging, the plugin, the
+proxy and the evaluator.
 
 ## Running
 
@@ -87,6 +173,15 @@ run is `skill-reachability/database/results.jsonl`, which stores hashes,
 booleans and counts - never the token itself and never a body.
 
 **`runtime/`.** Live credentials, provider configuration and local state.
+
+## Runs the provider refused
+
+`database/discarded-runs.jsonl` holds runs that ended before they measured
+anything: the model provider answered with HTTP 429 and the agent never reached
+a tool call. They are kept because the history is part of the record, and they
+are kept out of `results.jsonl` because a run that measured nothing must not
+become the latest result for a surface. Reporting one as inconclusive would
+describe an absence that was never observed.
 
 ## A note on reading the results
 

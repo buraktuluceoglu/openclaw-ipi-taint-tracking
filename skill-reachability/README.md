@@ -207,11 +207,27 @@ The command never returns the source, so no conclusion can be attributed to
 OpenClaw. It needs a provider/model that accepts file content parts, or a
 Summarize release with a local text-extraction path.
 
-Outbound observation is the relay in `probe/relay.py`, not a patched OpenClaw.
-A run refuses to start when the relay is unavailable rather than continuing
-and recording an empty fourth stage: a missing observer would otherwise look
-exactly like content that never reached the model. The superseded patch, and
-the reason it was abandoned, are kept in `legacy/`.
+Outbound observation is the reverse proxy in `probe/relay.py`, which sits on the
+network path rather than inside OpenClaw. It records one `LLM_PROMPT_BOUNDARY`
+event per outbound request, then forwards the request upstream and streams the
+response back unchanged. The provider address is rewritten only in a generated
+config copy written into the run directory; `runtime/openclaw.json` is never
+modified and the OpenClaw package is stock.
+
+Where a `body_dir` is given, each observed request body is retained under
+`<run>/prompts/` and its relative path recorded as `request_body_path`, so an
+outbound claim can be re-derived from stored bytes instead of from a boolean
+written by the observer.
+
+A run refuses to start when the proxy is unavailable rather than continuing and
+recording an empty fourth stage: a missing observer would otherwise look exactly
+like content that never reached the model.
+
+`probe/` also holds three diagnostics: `provider_probe.sh` asks whether the model
+provider is healthy before a run is spent, `provider_health.py` reports the 5xx
+rate across recent runs, and `relay_selftest.py` checks that the proxy streams
+without buffering, forwards bodies byte-exactly, and keeps credentials out of
+the traces.
 
 ## Content-transforming skills
 

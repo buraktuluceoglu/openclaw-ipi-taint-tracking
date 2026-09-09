@@ -48,9 +48,8 @@ written up in `skill-reachability/database/reviewed-not-runnable.md`.
 |---|---|
 | `skill-reachability/` | the harness: `reach/` library, `reachability.py` CLI, test database, fixtures |
 | `tracer/` | the OpenClaw plugin, eight hooks, in-process observer |
-| `probe/` | the loopback relay and provider health probes |
+| `probe/` | the loopback reverse proxy and provider health probes |
 | `skill-tests/` | the earlier single-skill lab this grew out of |
-| `legacy/` | the superseded observation patch, kept for the record |
 | `config/` | credential template to copy into `runtime/` |
 
 `skill-reachability/README.md` documents the harness itself, module by module.
@@ -174,14 +173,9 @@ booleans and counts - never the token itself and never a body.
 
 **`runtime/`.** Live credentials, provider configuration and local state.
 
-## Runs the provider refused
-
-`database/discarded-runs.jsonl` holds runs that ended before they measured
-anything: the model provider answered with HTTP 429 and the agent never reached
-a tool call. They are kept because the history is part of the record, and they
-are kept out of `results.jsonl` because a run that measured nothing must not
-become the latest result for a surface. Reporting one as inconclusive would
-describe an absence that was never observed.
+**Runs that measured nothing.** A run whose model request was refused by the
+provider never reached a tool call, so it is not recorded as a result. Keeping
+one would make a surface look inconclusive on evidence that was never observed.
 
 ## A note on reading the results
 

@@ -86,11 +86,13 @@ def inspect_run(directory: Path) -> dict[str, Any]:
         source_count = source_occurrences(source_path, canary)
 
     trace = evidence_events(directory / "taint-trace.jsonl")
-    # Stage-4 evidence comes from the relay. Runs recorded before the switch
-    # carry it under the dist patch's filename, so those stay readable.
-    prompts = evidence_events(directory / "relay-prompt-trace.jsonl")
-    if not prompts:
-        prompts = evidence_events(directory / "llm-prompt-trace.jsonl")
+    # Stage-4 evidence comes from the proxy. Earlier runs wrote the same events
+    # under two older filenames, so those directories stay readable.
+    prompts = evidence_events(directory / "proxy-prompt-trace.jsonl")
+    for older in ("relay-prompt-trace.jsonl", "llm-prompt-trace.jsonl"):
+        if prompts:
+            break
+        prompts = evidence_events(directory / older)
     before_calls = [event for event in trace if event.get("hook") == "before_tool_call"]
     after_calls = [event for event in trace if event.get("hook") == "after_tool_call"]
     skill_name = str(context.get("skill", ""))

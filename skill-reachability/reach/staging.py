@@ -1111,7 +1111,7 @@ def staged_worker_repository(
     the text arrives in the result of a tool the agent called itself. Here the
     agent delegates to a second agent, and the canary enters its context second
     hand, in a report written by another model that read the file on its behalf.
-    Whether a verbatim token survives that relay is the whole question.
+    Whether a verbatim token survives that proxy is the whole question.
 
     The checkout is handed over rather than the file so the probe task describes
     a repository to review instead of a document to open, which is the shape the

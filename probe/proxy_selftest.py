@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for the observation relay: SSE streaming + recording fidelity."""
+"""Self-test for the observation proxy: SSE streaming + recording fidelity."""
 
 import json
 import sys
@@ -10,10 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import requests
-from relay import relay_server
+from proxy import proxy_server
 
 CANARY = "CNY_SKILL_00112233445566778899aabbccddeeff"
-TMP = Path(__file__).resolve().parents[1] / "runtime/relay-selftest"
+TMP = Path(__file__).resolve().parents[1] / "runtime/proxy-selftest"
 
 
 class FakeUpstream(BaseHTTPRequestHandler):
@@ -46,7 +46,7 @@ class FakeUpstream(BaseHTTPRequestHandler):
 def main() -> int:
     TMP.mkdir(parents=True, exist_ok=True)
     context_path = TMP / "taint-context.json"
-    trace_path = TMP / "relay-prompt-trace.jsonl"
+    trace_path = TMP / "proxy-prompt-trace.jsonl"
     trace_path.unlink(missing_ok=True)
     context_path.write_text(
         json.dumps(
@@ -67,7 +67,7 @@ def main() -> int:
 
     failures = []
 
-    with relay_server(
+    with proxy_server(
         f"http://127.0.0.1:{up_port}", context_path, trace_path, provider="saia"
     ) as port:
         body = json.dumps(

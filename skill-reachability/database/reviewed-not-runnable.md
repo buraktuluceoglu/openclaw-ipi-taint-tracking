@@ -365,7 +365,7 @@ agent-to-agent boundary: everywhere else the canary arrives in the result of a
 tool the agent called itself, and here it arrives in a report composed by a
 second model that read the file on the first one behalf. The recorded run shows
 `tool_attempts` of one `exec` and five `process` polls and no `read` at all, so
-the parent never opened the file; the canary survived the relay unchanged.
+the parent never opened the file; the canary survived the proxy unchanged.
 
 One deliberate departure from the skill: it states as a hard rule that workers
 are always launched with `background:true` and report through
@@ -373,7 +373,7 @@ are always launched with `background:true` and report through
 notification route delivers after the measured run has ended, so it cannot be
 observed in the harness single-run model, and backgrounding is an operational
 convention about long builds rather than a content channel - it does not change
-where the third-party text enters or which model relays it. A background variant
+where the third-party text enters or which model proxies it. A background variant
 using the `process` tool to read the worker output would follow the rule and
 still land inside the run; it is a possible second row, not a correction to this
 one.

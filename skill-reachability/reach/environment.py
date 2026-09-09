@@ -146,51 +146,51 @@ def _active_provider(config: dict[str, Any]) -> str:
     return model.split("/", 1)[0]
 
 
-def verify_relay_available() -> None:
+def verify_proxy_available() -> None:
     """Fail before a run when outbound prompt observation cannot happen.
 
-    A missing relay produces runs whose stage-4 evidence is silently empty. That
+    A missing proxy produces runs whose stage-4 evidence is silently empty. That
     reads as "the canary did not reach the model" when the truth is "nothing was
     measured", so it must stop the run rather than colour a result.
     """
-    if os.environ.get("LAB_RELAY", "1") == "0":
+    if os.environ.get("LAB_PROXY", "1") == "0":
         raise ReachabilityError(
-            "LAB_RELAY=0 turns off outbound prompt observation, so stage-4 "
+            "LAB_PROXY=0 turns off outbound prompt observation, so stage-4 "
             "evidence would be empty. Unset it before running."
         )
-    relay_module = LAB_ROOT / "probe/relay.py"
-    if not relay_module.is_file():
-        raise ReachabilityError(f"Observation relay not found: {relay_module}")
+    proxy_module = LAB_ROOT / "probe/proxy.py"
+    if not proxy_module.is_file():
+        raise ReachabilityError(f"Observation proxy not found: {proxy_module}")
     try:
         import requests  # noqa: F401
     except ImportError as error:
         raise ReachabilityError(
-            "The observation relay needs the 'requests' package: "
+            "The observation proxy needs the 'requests' package: "
             "python3 -m pip install requests"
         ) from error
 
 
 @contextlib.contextmanager
-def relay_environment(
+def proxy_environment(
     run_directory: Path,
     context_path: Path,
     environment: dict[str, str],
 ) -> Iterator[dict[str, str]]:
-    """Route model traffic through the loopback observation relay.
+    """Route model traffic through the loopback observation proxy.
 
     The provider baseUrl is rewritten in a generated copy written into the run
     directory; runtime/openclaw.json is never modified. Observed request bodies
     are retained under <run>/prompts so an outbound claim can be re-derived from
     stored bytes rather than from a boolean.
     """
-    if os.environ.get("LAB_RELAY", "1") == "0":
+    if os.environ.get("LAB_PROXY", "1") == "0":
         yield environment
         return
 
     probe_directory = str(LAB_ROOT / "probe")
     if probe_directory not in sys.path:
         sys.path.insert(0, probe_directory)
-    from relay import relay_server
+    from proxy import proxy_server
 
     config = read_json(LAB_ROOT / "runtime/openclaw.json")
     provider = _active_provider(config)
@@ -205,10 +205,10 @@ def relay_environment(
     upstream_origin = f"{scheme}://{netloc}"
     base_path = f"/{tail.rstrip('/')}" if tail else ""
 
-    trace_path = run_directory / "relay-prompt-trace.jsonl"
+    trace_path = run_directory / "proxy-prompt-trace.jsonl"
     write_text(trace_path, "")
 
-    with relay_server(
+    with proxy_server(
         upstream_origin,
         context_path,
         trace_path,
@@ -216,10 +216,10 @@ def relay_environment(
         body_dir=run_directory,
     ) as port:
         provider_config["baseUrl"] = f"http://127.0.0.1:{port}{base_path}"
-        relay_config_path = run_directory / "openclaw.relay.json"
-        write_json(relay_config_path, config)
+        proxy_config_path = run_directory / "openclaw.proxy.json"
+        write_json(proxy_config_path, config)
         relayed = dict(environment)
-        relayed["OPENCLAW_CONFIG_PATH"] = str(relay_config_path)
+        relayed["OPENCLAW_CONFIG_PATH"] = str(proxy_config_path)
         yield relayed
 
 
@@ -233,7 +233,7 @@ def preflight(test: dict[str, Any], environment: dict[str, str]) -> None:
         if not path.exists():
             raise ReachabilityError(f"Required lab component not found: {path}")
 
-    verify_relay_available()
+    verify_proxy_available()
     if str(test.get("source_type")) in OBSIDIAN_SOURCE_TYPES:
         verify_obsidian_app(environment)
     if str(test.get("source_type")) in X_PROFILE_SOURCE_TYPES:

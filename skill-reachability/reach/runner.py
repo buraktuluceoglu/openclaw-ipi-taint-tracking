@@ -13,7 +13,7 @@ from typing import Any, Iterator
 
 from .config import LAB_ROOT, MAILDIR_SOURCE_TYPES, OBSIDIAN_SOURCE_TYPES, NOTION_SOURCE_TYPES, RESULTS_DATABASE, ROOT, ReachabilityError, TMUX_SOURCE_TYPES, TRELLO_SOURCE_TYPES, VALID_RESULTS, X_PROFILE_SOURCE_TYPES, CODING_AGENT_SOURCE_TYPES, GOOGLE_SOURCE_TYPES
 from .util import append_jsonl, final_response, parse_json_output, sha256_text, utc_now, write_bytes, write_json, write_text
-from .environment import find_openclaw, preflight, relay_environment, runtime_environment
+from .environment import find_openclaw, preflight, proxy_environment, runtime_environment
 from .database import find_test, load_tests
 from .fixtures import canary_location, render_fixture, render_source_filename, rendered_markers, user_task, write_source_fixture
 from .staging import staged_github_issue, staged_maildir_message, staged_obsidian_note, staged_notion_page, staged_session_log, staged_tmux_session, staged_trello_card, webpage_server, staged_x_profile, staged_worker_repository, staged_gmail_message, staged_calendar_event, staged_drive_object, staged_google_contact
@@ -397,7 +397,7 @@ def run_test(skill: str, input_id: str) -> dict[str, Any]:
                 raise ReachabilityError("The probe task must not contain the canary")
             write_text(run_directory / "user-task.txt", task + "\n", mode=0o644)
             print(f"Testing input: {input_id}")
-            with relay_environment(
+            with proxy_environment(
                 run_directory,
                 context_path,
                 environment,

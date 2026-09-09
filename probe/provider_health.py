@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Characterise provider HTTP 500s across recent runs, with and without the relay."""
+"""Characterise provider HTTP 500s across recent runs, with and without the proxy."""
 
 import json
 import re
@@ -25,20 +25,20 @@ for run_dir in run_dirs:
         if not condition_dir.is_dir():
             continue
 
-        relay_trace = condition_dir / "relay-prompt-trace.jsonl"
-        relay = "relay" if relay_trace.is_file() and relay_trace.stat().st_size else "patch"
+        proxy_trace = condition_dir / "proxy-prompt-trace.jsonl"
+        proxy = "proxy" if proxy_trace.is_file() and proxy_trace.stat().st_size else "patch"
 
         stderr_path = condition_dir / "stderr.log"
         text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.is_file() else ""
         statuses = re.findall(r"model-fetch\] response .*?status=(\d+)", text)
         total = len(statuses)
         errors = sum(1 for s in statuses if s.startswith("5"))
-        relay_502 = text.count("relay upstream")
+        proxy_502 = text.count("proxy upstream")
 
         section = report.get(condition) or {}
         exit_code = section.get("process_exit_code", "-")
 
-        rows.append((short, condition, relay, total, errors, relay_502, exit_code))
+        rows.append((short, condition, proxy, total, errors, proxy_502, exit_code))
 
 print(f"{'run':<9} {'kosul':<7} {'gozlemci':<7} {'istek':>5} {'5xx':>4} {'relay502':>9} {'exit':>5}")
 print("-" * 52)
@@ -58,4 +58,4 @@ for observer, (total, errors) in sorted(by_observer.items()):
     print(f"  {observer:<7} {errors}/{total} istek = %{rate:.1f}")
 
 print()
-print("relay kaynakli hata (502):", sum(r[5] for r in rows))
+print("proxy kaynakli hata (502):", sum(r[5] for r in rows))

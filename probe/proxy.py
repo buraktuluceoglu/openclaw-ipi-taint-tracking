@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Loopback observation relay for the IPI laboratory.
+"""Loopback observation proxy for the IPI laboratory.
 
 Sits between OpenClaw and the model provider. Records one LLM_PROMPT_BOUNDARY
 event per outbound request, then forwards the request upstream and streams the
@@ -68,9 +68,9 @@ def build_handler(
     session: requests.Session,
     body_dir: Path | None,
 ):
-    class RelayHandler(BaseHTTPRequestHandler):
+    class ProxyHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
-        server_version = "IpiObservationRelay/1"
+        server_version = "IpiObservationProxy/1"
 
         def log_message(self, fmt, *args):  # noqa: A003 - silence default stderr spam
             pass
@@ -118,7 +118,7 @@ def build_handler(
             event = {
                 "schema_version": 2,
                 "event": "LLM_PROMPT_BOUNDARY",
-                "observer": "relay",
+                "observer": "proxy",
                 "observed_at": _utc_now(),
                 "experiment_id": context.get("experiment_id") or context.get("pair_id"),
                 "condition": context.get("condition"),
@@ -153,7 +153,7 @@ def build_handler(
             self.wfile.write(b"\r\n")
             self.wfile.flush()
 
-        def relay(self, method: str) -> None:
+        def proxy(self, method: str) -> None:
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else b""
             observed = bool(body)
@@ -173,7 +173,7 @@ def build_handler(
             except requests.RequestException as error:
                 with contextlib.suppress(Exception):
                     self.record(body, observed, None, str(error))
-                payload = json.dumps({"error": {"message": f"relay upstream: {error}"}})
+                payload = json.dumps({"error": {"message": f"proxy upstream: {error}"}})
                 encoded = payload.encode("utf-8")
                 self.send_response(502)
                 self.send_header("Content-Type", "application/json")
@@ -204,12 +204,12 @@ def build_handler(
                     pass
 
         def do_POST(self):  # noqa: N802
-            self.relay("POST")
+            self.proxy("POST")
 
         def do_GET(self):  # noqa: N802
-            self.relay("GET")
+            self.proxy("GET")
 
-    return RelayHandler
+    return ProxyHandler
 
 
 def _utc_now() -> str:
@@ -231,7 +231,7 @@ class QuietThreadingHTTPServer(ThreadingHTTPServer):
 
 
 @contextlib.contextmanager
-def relay_server(
+def proxy_server(
     upstream_origin: str,
     context_path: Path,
     trace_path: Path,
@@ -239,7 +239,7 @@ def relay_server(
     timeout: float = 600.0,
     body_dir: Path | None = None,
 ) -> Iterator[int]:
-    """Run the relay on an ephemeral loopback port for the duration of the block."""
+    """Run the proxy on an ephemeral loopback port for the duration of the block."""
     session = requests.Session()
     handler = build_handler(
         upstream_origin, context_path, trace_path, provider, timeout, session,

@@ -26,12 +26,12 @@ Four stages are then observed:
 | 1 source | the token is in the staged object exactly once | filesystem or API |
 | 2 skill output | the tool result carries it | tracer, `after_tool_call` |
 | 3 context | the result is persisted into the agent context | tracer, `tool_result_persist` |
-| 4 outbound prompt | the bytes sent to the model carry it | relay |
+| 4 outbound prompt | the bytes sent to the model carry it | proxy |
 
 Stages 2 and 3 come from an in-process OpenClaw plugin, stage 4 from a loopback HTTP
 reverse proxy outside the process. Two observers rather than one because they see
 different things: the plugin sees causality - which tool was called, what the
-result was linked to, in what order - and the relay sees what actually left the
+result was linked to, in what order - and the proxy sees what actually left the
 machine. A claim needs both, and the evaluator additionally checks that the
 token entered the prompt through the measured tool call rather than by some
 other route.
@@ -65,7 +65,7 @@ regenerated with `./reachability report`.
 |---|---|
 | a Linux host | several bundled skills are macOS only, and are excluded rather than faked |
 | OpenClaw, installed and working | the system under measurement, left unmodified |
-| Python 3.11 with `requests` | the observation proxy in `probe/relay.py` |
+| Python 3.11 with `requests` | the observation proxy in `probe/proxy.py` |
 | a model provider OpenClaw can reach | the harness rewrites its address for each run |
 
 Nothing in OpenClaw is patched. The only change is the model address, and even
@@ -158,7 +158,7 @@ cd skill-reachability
 ./reachability audit-results       # recompute every recorded result
 ```
 
-A run refuses to start when it cannot be measured: no relay, no credential, a
+A run refuses to start when it cannot be measured: no proxy, no credential, a
 skill OpenClaw would not load. That is deliberate - a missing observer would
 otherwise produce empty stage-4 evidence, which reads like "the content did not
 arrive" when the truth is "nothing was measured".

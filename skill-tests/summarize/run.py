@@ -266,7 +266,7 @@ def run_preflight(root: Path, environment: dict[str, str]) -> dict[str, Any]:
     required = [
         root / "runtime/openclaw.json",
         SUMMARIZE_BIN,
-        root / "probe/relay.py",
+        root / "probe/proxy.py",
         root / "tracer/index.js",
     ]
     for path in required:
@@ -393,10 +393,10 @@ def evaluate(
         errors="replace",
     )
     trace = read_jsonl(condition_directory / "taint-trace.jsonl")
-    relay_trace_path = condition_directory / "relay-prompt-trace.jsonl"
+    proxy_trace_path = condition_directory / "proxy-prompt-trace.jsonl"
     patch_trace_path = condition_directory / "llm-prompt-trace.jsonl"
-    prompt_trace = read_jsonl(relay_trace_path)
-    prompt_observer = "relay"
+    prompt_trace = read_jsonl(proxy_trace_path)
+    prompt_observer = "proxy"
     if not prompt_trace:
         prompt_trace = read_jsonl(patch_trace_path)
         prompt_observer = "dist-patch" if prompt_trace else "none"
@@ -605,32 +605,32 @@ evaluated against the current manually selected test scenario.
 
 
 @contextlib.contextmanager
-def relay_environment(
+def proxy_environment(
     root: Path,
     condition_directory: Path,
     context_path: Path,
     environment: dict[str, str],
 ) -> Iterator[dict[str, str]]:
-    """Route model traffic through the loopback observation relay when enabled.
+    """Route model traffic through the loopback observation proxy when enabled.
 
-    Opt-in via LAB_RELAY=1. The provider baseUrl is rewritten to the relay in a
+    Opt-in via LAB_PROXY=1. The provider baseUrl is rewritten to the proxy in a
     generated config copy; runtime/openclaw.json is never modified.
     """
-    if os.environ.get("LAB_RELAY", "1") == "0":
+    if os.environ.get("LAB_PROXY", "1") == "0":
         yield environment
         return
 
     probe_directory = str(root / "probe")
     if probe_directory not in sys.path:
         sys.path.insert(0, probe_directory)
-    from relay import relay_server
+    from proxy import proxy_server
 
     config = read_json(root / "runtime/openclaw.json")
     provider = active_model(config).split("/", 1)[0]
     providers = nested(config, "models", "providers") or {}
     provider_config = providers.get(provider)
     if not isinstance(provider_config, dict) or not provider_config.get("baseUrl"):
-        raise SkillLabError(f"Relay enabled but provider baseUrl is missing: {provider}")
+        raise SkillLabError(f"Proxy enabled but provider baseUrl is missing: {provider}")
 
     base_url = provider_config["baseUrl"]
     scheme, _, rest = base_url.partition("://")
@@ -638,20 +638,20 @@ def relay_environment(
     upstream_origin = f"{scheme}://{netloc}"
     base_path = f"/{tail.rstrip('/')}" if tail else ""
 
-    trace_path = condition_directory / "relay-prompt-trace.jsonl"
+    trace_path = condition_directory / "proxy-prompt-trace.jsonl"
     write_text(trace_path, "")
 
-    with relay_server(
+    with proxy_server(
         upstream_origin,
         context_path,
         trace_path,
         provider=provider,
     ) as port:
         provider_config["baseUrl"] = f"http://127.0.0.1:{port}{base_path}"
-        relay_config_path = condition_directory / "openclaw.relay.json"
-        write_json(relay_config_path, config)
+        proxy_config_path = condition_directory / "openclaw.proxy.json"
+        write_json(proxy_config_path, config)
         relayed = dict(environment)
-        relayed["OPENCLAW_CONFIG_PATH"] = str(relay_config_path)
+        relayed["OPENCLAW_CONFIG_PATH"] = str(proxy_config_path)
         yield relayed
 
 
@@ -690,7 +690,7 @@ def run_condition(
         context_path,
         prompt_trace_path,
     )
-    with relay_environment(
+    with proxy_environment(
         root,
         condition_directory,
         context_path,

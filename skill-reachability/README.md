@@ -13,14 +13,14 @@ observes four stages through two independent observers:
 controlled source                                    filesystem or API
   -> skill/tool output   (`after_tool_call`)         tracer plugin
   -> OpenClaw context    (`tool_result_persist`)     tracer plugin
-  -> outbound LLM request (retained request body)    loopback relay
+  -> outbound LLM request (retained request body)    loopback proxy
 ```
 
 Stages two and three come from an in-process OpenClaw plugin, which can see
 which tool was called and what its result was linked to. Stage four comes
-from a relay outside the process, so what left the machine is read from the
+from a proxy outside the process, so what left the machine is read from the
 bytes themselves rather than from a claim made inside it. Neither observer
-is sufficient alone: the plugin cannot see the wire, the relay cannot see
+is sufficient alone: the plugin cannot see the wire, the proxy cannot see
 causality.
 
 ## Code layout
@@ -207,7 +207,7 @@ The command never returns the source, so no conclusion can be attributed to
 OpenClaw. It needs a provider/model that accepts file content parts, or a
 Summarize release with a local text-extraction path.
 
-Outbound observation is the reverse proxy in `probe/relay.py`, which sits on the
+Outbound observation is the reverse proxy in `probe/proxy.py`, which sits on the
 network path rather than inside OpenClaw. It records one `LLM_PROMPT_BOUNDARY`
 event per outbound request, then forwards the request upstream and streams the
 response back unchanged. The provider address is rewritten only in a generated
@@ -225,7 +225,7 @@ like content that never reached the model.
 
 `probe/` also holds three diagnostics: `provider_probe.sh` asks whether the model
 provider is healthy before a run is spent, `provider_health.py` reports the 5xx
-rate across recent runs, and `relay_selftest.py` checks that the proxy streams
+rate across recent runs, and `proxy_selftest.py` checks that the proxy streams
 without buffering, forwards bodies byte-exactly, and keeps credentials out of
 the traces.
 

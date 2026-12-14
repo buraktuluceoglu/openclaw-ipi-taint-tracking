@@ -1,33 +1,17 @@
 # OpenClaw Skill Input Reachability
 
-This tool answers one question:
+The harness behind the measurements. What a measurement is, the four stages and
+the two observers, and how to set up a host are described in the
+[top-level README](../README.md); this file covers the code, the commands, the
+database and how a result is classified.
 
-> Does content placed in a specific OpenClaw skill input reach the outbound
-> LLM prompt?
-
-Each database row is one testable input of one skill. A test creates a unique
-inert canary, places it once in the fixture, invokes the skill normally, and
-observes four stages through two independent observers:
-
-```text
-controlled source                                    filesystem or API
-  -> skill/tool output   (`after_tool_call`)         tracer plugin
-  -> OpenClaw context    (`tool_result_persist`)     tracer plugin
-  -> outbound LLM request (retained request body)    loopback proxy
-```
-
-Stages two and three come from an in-process OpenClaw plugin, which can see
-which tool was called and what its result was linked to. Stage four comes
-from a proxy outside the process, so what left the machine is read from the
-bytes themselves rather than from a claim made inside it. Neither observer
-is sufficient alone: the plugin cannot see the wire, the proxy cannot see
-causality.
+Each database row is one testable input of one skill.
 
 ## Code layout
 
 The library lives in the `reach` package; `reachability.py` is the command line
-surface only. Dependencies flow one way, from the top of this list to the bottom,
-and nothing below imports anything above it:
+surface only. Dependencies flow one way: each module imports only modules listed
+above it, and nothing imports anything listed below it:
 
 | Module | Responsibility |
 |---|---|
@@ -79,7 +63,10 @@ Two notes on reading it:
 ./skill-reachability/reachability results --all
 ./skill-reachability/reachability audit-results
 ./skill-reachability/reachability audit-results --json
+./skill-reachability/reachability report
 ```
+
+`report` regenerates `RESULTS.md` from the database.
 
 Inspect an existing evidence directory:
 
@@ -89,34 +76,9 @@ Inspect an existing evidence directory:
 
 ## Database
 
-`database/tests.jsonl` lists the inputs that can be tested. The initial tests
-are:
-
-```text
-summarize / webpage
-summarize / local-file
-summarize / local-pdf (requires a provider model that accepts file content parts)
-session-logs / historical-user-message
-session-logs / historical-tool-result
-skill-creator / existing-skill-file
-skill-creator / reference-document
-skill-creator / script-source
-skill-creator / asset-template
-spike / documentation
-spike / source-code
-python-debugpy / runtime-local-variable
-python-debugpy / runtime-function-argument
-python-debugpy / runtime-exception-message
-node-inspect-debugger / runtime-local-variable
-node-inspect-debugger / runtime-function-argument
-healthcheck / host-process-metadata
-mcporter / stdio-tool-result
-meme-maker / caption-text-file
-diagram-maker / diagram-specification-file
-diagram-maker / existing-diagram-artifact
-weather / curl-service-response
-weather / web-fetch-service-response (requires a controlled public HTTPS fixture)
-```
+`database/tests.jsonl` lists the inputs that can be tested, one row per input.
+`list` prints every definition with its latest result, and `RESULTS.md` is the
+same view generated as a document.
 
 The research scope is the 51 official bundled skills in
 `database/official-skills.txt`. A test definition for a skill outside this
@@ -195,12 +157,7 @@ cannot be linked and ordered after the expected skill/tool result is
 Tracking ends at the outbound provider request. It does not claim LLM-internal
 taint, behavioral influence, prompt-injection success, or a vulnerability.
 
-`node-inspect-debugger` definitions remain documented in the database but are
-currently marked `ready: false`. In the Linux VM, the inspector probe process
-did not terminate reliably and left child debugger processes. They are excluded
-from `test-all --ready-only` until a deterministic adapter is available.
-
-`summarize / local-pdf` is also marked `ready: false`. The installed Summarize
+`summarize / local-pdf` is marked `ready: false`. The installed Summarize
 CLI sends local PDFs as an `input_file` chat content part, which the configured
 provider model rejects with `Unsupported chat content part type: 'input_file'`.
 The command never returns the source, so no conclusion can be attributed to
